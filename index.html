@@ -1,0 +1,1176 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>XưởngSố 9+ (SmartLab QR) — Quản lý An toàn, Đồ nghề & Bảo trì Xưởng Nghề</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
+  <style>
+    body {
+      font-family: 'Be Vietnam Pro', system-ui, -apple-system, sans-serif;
+      background-color: #f8fafc;
+      color: #0f172a;
+    }
+    .hero-bg {
+      background: linear-gradient(135deg, #064e3b 0%, #0f5132 50%, #14532d 100%);
+    }
+    .tab-btn.active {
+      background-color: #065f46;
+      color: #ffffff;
+      box-shadow: 0 4px 12px rgba(6, 95, 70, 0.25);
+    }
+    @media print {
+      .no-print { display: none !important; }
+      .print-area { display: block !important; }
+      body { background: #ffffff !important; }
+      .qr-sticker { break-inside: avoid; page-break-inside: avoid; border: 1.5px solid #064e3b !important; }
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- HEADER -->
+  <header class="hero-bg text-white shadow-lg no-print">
+    <div class="max-w-6xl mx-auto px-4 py-3.5 sm:py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-11 h-11 rounded-2xl bg-amber-400 text-emerald-950 flex items-center justify-center font-black text-xl shadow-md shrink-0">
+          QR
+        </div>
+        <div>
+          <div class="flex flex-wrap items-center gap-2">
+            <h1 class="text-lg sm:text-xl font-black tracking-tight">XưởngSố 9+ <span class="text-amber-300 font-extrabold">(SmartLab QR)</span></h1>
+            <span class="px-2 py-0.5 rounded-full bg-white/15 text-[10px] font-bold uppercase tracking-wider">SV_STARTUP IX</span>
+          </div>
+          <p class="text-xs text-emerald-100 mt-0.5">Trường Cao đẳng Nghề số 1 – BQP • Số hóa An toàn, Đồ nghề &amp; Bảo trì Xưởng qua Tem QR</p>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2">
+        <span id="sync-badge" class="px-3 py-1.5 rounded-xl bg-white/15 text-xs font-bold flex items-center gap-1.5">
+          <span class="w-2 h-2 rounded-full bg-amber-400"></span>
+          <span id="sync-text">Lưu cục bộ (Demo nhanh)</span>
+        </span>
+        <button onclick="openConfigCloudModal()" class="px-3 py-1.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-emerald-950 text-xs font-extrabold shadow-sm transition">
+          ☁️ Kết nối Sheet
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- NAV BAR -->
+  <nav class="bg-white border-b border-slate-200 sticky top-0 z-30 shadow-xs no-print">
+    <div class="max-w-6xl mx-auto px-3 sm:px-4 py-2 flex items-center gap-1.5 sm:gap-2 overflow-x-auto">
+      <button onclick="switchTab('scan')" id="nav-scan" class="tab-btn active px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold whitespace-nowrap transition">
+        📱 Thao tác QR
+      </button>
+      <button onclick="switchTab('devices')" id="nav-devices" class="tab-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold text-slate-600 hover:bg-slate-100 whitespace-nowrap transition">
+        🏭 Thiết bị &amp; Đồ nghề
+      </button>
+      <button onclick="switchTab('stickers')" id="nav-stickers" class="tab-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold text-slate-600 hover:bg-slate-100 whitespace-nowrap transition">
+        🏷️ In Tem QR Xưởng
+      </button>
+      <button onclick="switchTab('dashboard')" id="nav-dashboard" class="tab-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold text-slate-600 hover:bg-slate-100 whitespace-nowrap transition">
+        📊 Quản lý &amp; Bảo trì
+      </button>
+      <button onclick="switchTab('about')" id="nav-about" class="tab-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold text-slate-600 hover:bg-slate-100 whitespace-nowrap transition">
+        💡 Hồ sơ SV_STARTUP
+      </button>
+    </div>
+  </nav>
+
+  <!-- MAIN -->
+  <main class="flex-1 max-w-6xl w-full mx-auto px-3 sm:px-4 py-5 space-y-5">
+
+    <!-- TAB 1: THAO TÁC QR (DÙNG KHI QUÉT QR TRÊN ĐIỆN THOẠI) -->
+    <section id="tab-scan" class="space-y-4">
+      <!-- Quick QR Device Picker (Demo Simulator) -->
+      <div class="bg-white rounded-2xl border border-emerald-200 p-3.5 sm:p-4 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div>
+          <div class="text-xs font-extrabold text-emerald-900 uppercase tracking-wide">📷 Chọn hoặc Giả lập Quét Mã QR Thiết bị</div>
+          <p class="text-[11px] text-slate-500 mt-0.5">Khi HS dùng camera điện thoại quét tem QR trên máy (link <code>?tb=MÃ</code>), hệ thống tự mở đúng máy đó.</p>
+        </div>
+        <div class="flex items-center gap-2">
+          <select id="scan-device-select" onchange="selectDeviceForScan(this.value)"
+            class="px-3 py-2 rounded-xl border border-emerald-300 bg-emerald-50/60 text-xs sm:text-sm font-bold text-emerald-950 focus:outline-none focus:ring-2 focus:ring-emerald-600">
+          </select>
+        </div>
+      </div>
+
+      <!-- Active Device Action Workspace -->
+      <div id="scan-device-card" class="bg-white rounded-3xl border border-slate-200 shadow-sm overflow-hidden">
+        <!-- Header banner of selected machine -->
+        <div class="p-4 sm:p-5 bg-slate-900 text-white flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <div class="flex flex-wrap items-center gap-2">
+              <span id="sd-code" class="px-2.5 py-0.5 rounded-md bg-amber-400 text-slate-950 font-black text-xs"></span>
+              <span id="sd-zone" class="text-xs font-semibold text-emerald-300"></span>
+            </div>
+            <h2 id="sd-name" class="text-lg sm:text-xl font-extrabold mt-1"></h2>
+          </div>
+          <div id="sd-status-badge" class="self-start sm:self-center px-3.5 py-1.5 rounded-xl text-xs font-extrabold"></div>
+        </div>
+
+        <!-- Alert if machine is BROKEN -->
+        <div id="sd-broken-banner" class="hidden bg-rose-600 text-white px-4 py-3 text-xs sm:text-sm font-bold flex items-start gap-2.5">
+          <span class="text-lg leading-none">⛔</span>
+          <div>
+            <div>CẢNH BÁO AN TOÀN: Thiết bị đang trong trạng thái BÁO HỎNG / CHỜ SỬA!</div>
+            <div id="sd-broken-reason" class="text-rose-100 font-normal mt-0.5"></div>
+          </div>
+        </div>
+
+        <!-- 3 Big Mobile Actions -->
+        <div class="p-4 sm:p-5 space-y-5">
+          <!-- Operator quick identity -->
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 bg-slate-50 p-3.5 rounded-2xl border border-slate-200">
+            <div>
+              <label class="block text-[11px] font-bold text-slate-600 mb-1">Họ tên người thao tác *</label>
+              <input type="text" id="op-name" placeholder="VD: Kiều Duy Đạt"
+                class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white text-sm font-semibold focus:ring-2 focus:ring-emerald-600 focus:outline-none" />
+            </div>
+            <div>
+              <label class="block text-[11px] font-bold text-slate-600 mb-1">Lớp / Đơn vị *</label>
+              <input type="text" id="op-class" placeholder="VD: 12B4 Ô tô"
+                class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white text-sm font-semibold focus:ring-2 focus:ring-emerald-600 focus:outline-none" />
+            </div>
+            <div>
+              <label class="block text-[11px] font-bold text-slate-600 mb-1">Ca thực hành / Ghi chú</label>
+              <input type="text" id="op-shift" placeholder="VD: Ca sáng - Tiết 1-3"
+                class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white text-sm focus:ring-2 focus:ring-emerald-600 focus:outline-none" />
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+            <!-- ACTION 1: CHECKLIST AN TOÀN -->
+            <div class="rounded-2xl border-2 border-emerald-200 bg-emerald-50/45 p-4 flex flex-col justify-between space-y-3">
+              <div class="space-y-2.5">
+                <div class="flex items-center justify-between">
+                  <span class="px-2 py-0.5 rounded bg-emerald-700 text-white text-[10px] font-black">BƯỚC 1</span>
+                  <span class="text-[11px] font-bold text-emerald-800">Trước khi bật máy</span>
+                </div>
+                <h3 class="font-extrabold text-base text-emerald-950">🛡️ Checklist An toàn 45 giây</h3>
+                <p id="sd-guide-short" class="text-xs text-slate-600 leading-relaxed bg-white/80 p-2.5 rounded-xl border border-emerald-100"></p>
+                <div id="sd-checklist-items" class="space-y-2 pt-1"></div>
+              </div>
+              <button onclick="submitSafetyCheck()" id="btn-safety-check"
+                class="w-full py-2.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs sm:text-sm font-extrabold shadow-sm transition">
+                ✅ Xác nhận Đủ điều kiện An toàn
+              </button>
+            </div>
+
+            <!-- ACTION 2: MƯỢN / TRẢ ĐỒ NGHỀ & BÀN GIAO CA -->
+            <div class="rounded-2xl border-2 border-sky-200 bg-sky-50/45 p-4 flex flex-col justify-between space-y-3">
+              <div class="space-y-2.5">
+                <div class="flex items-center justify-between">
+                  <span class="px-2 py-0.5 rounded bg-sky-700 text-white text-[10px] font-black">BƯỚC 2</span>
+                  <span class="text-[11px] font-bold text-sky-800">Chống mất dụng cụ</span>
+                </div>
+                <h3 class="font-extrabold text-base text-sky-950">🧰 Mượn / Trả Thiết bị – Đồ nghề</h3>
+                <div id="sd-borrow-info" class="text-xs text-slate-700 bg-white/85 p-3 rounded-xl border border-sky-100 leading-relaxed"></div>
+                <div>
+                  <label class="block text-[11px] font-bold text-slate-600 mb-1">Tình trạng khi giao/nhận</label>
+                  <input type="text" id="borrow-note" placeholder="VD: Đủ 108 chi tiết, hộp nguyên vẹn..."
+                    class="w-full px-3 py-2 rounded-xl border border-sky-200 bg-white text-xs focus:ring-2 focus:ring-sky-500 focus:outline-none" />
+                </div>
+              </div>
+              <div class="grid grid-cols-2 gap-2">
+                <button onclick="submitBorrowAction('BORROW')" id="btn-borrow"
+                  class="py-2.5 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-xs font-extrabold shadow-sm transition">
+                  📥 Nhận / Mượn
+                </button>
+                <button onclick="submitBorrowAction('RETURN')" id="btn-return"
+                  class="py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold shadow-sm transition">
+                  📤 Bàn giao / Trả
+                </button>
+              </div>
+            </div>
+
+            <!-- ACTION 3: BÁO HỎNG NHANH 10 GIÂY -->
+            <div class="rounded-2xl border-2 border-rose-200 bg-rose-50/45 p-4 flex flex-col justify-between space-y-3">
+              <div class="space-y-2.5">
+                <div class="flex items-center justify-between">
+                  <span class="px-2 py-0.5 rounded bg-rose-600 text-white text-[10px] font-black">BƯỚC 3</span>
+                  <span class="text-[11px] font-bold text-rose-800">Khi có sự cố</span>
+                </div>
+                <h3 class="font-extrabold text-base text-rose-950">🔧 Báo hỏng / Cần Bảo trì</h3>
+                <div>
+                  <label class="block text-[11px] font-bold text-slate-600 mb-1">Mức độ sự cố</label>
+                  <select id="fault-level" class="w-full px-3 py-2 rounded-xl border border-rose-200 bg-white text-xs font-bold text-slate-800">
+                    <option value="Nghiêm trọng - Khóa máy">🔴 Nghiêm trọng — Khóa máy không cho bật</option>
+                    <option value="Nhẹ - Cần kỹ thuật kiểm tra">🟡 Nhẹ — Vẫn dùng tạm, nhắc bảo trì</option>
+                  </select>
+                </div>
+                <div>
+                  <label class="block text-[11px] font-bold text-slate-600 mb-1">Mô tả lỗi cụ thể *</label>
+                  <textarea id="fault-desc" rows="2" placeholder="VD: Rò dầu xylanh nâng, hỏng công tắc hành trình..."
+                    class="w-full px-3 py-2 rounded-xl border border-rose-200 bg-white text-xs focus:ring-2 focus:ring-rose-500 focus:outline-none"></textarea>
+                </div>
+              </div>
+              <button onclick="submitFaultReport()"
+                class="w-full py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs sm:text-sm font-extrabold shadow-sm transition">
+                🚨 Gửi Báo hỏng ngay
+              </button>
+            </div>
+          </div>
+
+          <!-- Recent logs for this machine -->
+          <div class="border-t border-slate-100 pt-4">
+            <h4 class="text-xs font-extrabold text-slate-700 uppercase tracking-wide mb-2">🕒 Nhật ký gần nhất của thiết bị này</h4>
+            <div id="sd-recent-logs" class="space-y-1.5 text-xs"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: DANH SÁCH THIẾT BỊ & ĐỒ NGHỀ -->
+    <section id="tab-devices" class="hidden space-y-4">
+      <div class="bg-white rounded-2xl border border-slate-200 p-4 flex flex-col md:flex-row md:items-center justify-between gap-3 shadow-xs">
+        <div class="flex flex-wrap items-center gap-1.5" id="zone-filters"></div>
+        <div class="flex items-center gap-2">
+          <input type="text" id="device-search" oninput="renderDevicesGrid()" placeholder="Tìm tên máy, mã TB..."
+            class="px-3 py-2 rounded-xl border border-slate-200 text-xs sm:text-sm focus:ring-2 focus:ring-emerald-600 focus:outline-none w-48 sm:w-56" />
+          <button onclick="openAddDeviceModal()" class="px-3.5 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-extrabold whitespace-nowrap shadow-xs">
+            ➕ Thêm Thiết bị
+          </button>
+        </div>
+      </div>
+
+      <div id="devices-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+    </section>
+
+    <!-- TAB 3: TẠO & IN TEM QR XƯỞNG -->
+    <section id="tab-stickers" class="hidden space-y-4">
+      <div class="bg-white rounded-2xl border border-emerald-200 p-4 shadow-xs space-y-3 no-print">
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-3">
+          <div>
+            <h2 class="text-base font-extrabold text-emerald-950">🏷️ Tạo &amp; In Tem QR Dán Máy Xưởng / Tủ Đồ Nghề</h2>
+            <p class="text-xs text-slate-500 mt-0.5">Dán link triển khai (Vercel / GitHub Pages) bên dưới để QR quét bằng camera điện thoại mở thẳng thiết bị tương ứng.</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <button onclick="generateWorkshopStickers()" class="px-4 py-2 rounded-xl bg-emerald-800 hover:bg-emerald-900 text-white text-xs font-extrabold">
+              🔄 Tạo Tem QR
+            </button>
+            <button onclick="window.print()" class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-extrabold">
+              🖨️ In Tem Dán Máy (A4)
+            </button>
+          </div>
+        </div>
+        <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
+          <label class="text-xs font-bold text-slate-700 whitespace-nowrap">URL gốc Web-App:</label>
+          <input type="text" id="qr-base-url" class="flex-1 px-3 py-2 rounded-xl border border-slate-200 text-xs font-mono" />
+        </div>
+      </div>
+
+      <div id="stickers-grid" class="print-area grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+    </section>
+
+    <!-- TAB 4: DASHBOARD QUẢN LÝ & BẢO TRÌ -->
+    <section id="tab-dashboard" class="hidden space-y-4">
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+        <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-xs">
+          <div class="text-[11px] font-bold text-slate-500 uppercase">Tổng thiết bị / đồ nghề</div>
+          <div id="kpi-total" class="text-2xl font-black text-slate-900 mt-1">0</div>
+        </div>
+        <div class="bg-white rounded-2xl border border-emerald-200 p-4 shadow-xs">
+          <div class="text-[11px] font-bold text-emerald-700 uppercase">Sẵn sàng vận hành</div>
+          <div id="kpi-ready" class="text-2xl font-black text-emerald-700 mt-1">0</div>
+        </div>
+        <div class="bg-white rounded-2xl border border-sky-200 p-4 shadow-xs">
+          <div class="text-[11px] font-bold text-sky-700 uppercase">Đang mượn theo ca</div>
+          <div id="kpi-borrowed" class="text-2xl font-black text-sky-700 mt-1">0</div>
+        </div>
+        <div class="bg-white rounded-2xl border border-rose-200 p-4 shadow-xs">
+          <div class="text-[11px] font-bold text-rose-700 uppercase">Đang báo hỏng / Bảo trì</div>
+          <div id="kpi-broken" class="text-2xl font-black text-rose-600 mt-1">0</div>
+        </div>
+      </div>
+
+      <!-- Toolbar -->
+      <div class="bg-white rounded-2xl border border-slate-200 p-4 flex flex-wrap items-center justify-between gap-2 shadow-xs">
+        <div>
+          <h3 class="font-extrabold text-sm text-slate-900">📋 Quản lý Sửa chữa, Bảo dưỡng &amp; Nhật ký Xưởng</h3>
+          <p class="text-[11px] text-slate-500">Giáo viên phụ trách xưởng / Chủ gara theo dõi hỏng hóc, mở khóa máy sau sửa chữa và xuất Excel.</p>
+        </div>
+        <div class="flex flex-wrap gap-2">
+          <button onclick="exportWorkshopExcel()" class="px-3.5 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-extrabold shadow-xs">
+            📥 Xuất Nhật ký Excel (.xlsx)
+          </button>
+          <button onclick="resetDemoData()" class="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold">
+            ↺ Khôi phục dữ liệu mẫu
+          </button>
+        </div>
+      </div>
+
+      <!-- Maintenance & Repair Table -->
+      <div class="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-xs">
+        <div class="px-4 py-3 bg-slate-800 text-white text-xs font-extrabold">🔧 Trạng thái Thiết bị &amp; Lịch Bảo dưỡng Định kỳ</div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse text-xs">
+            <thead>
+              <tr class="bg-slate-100 text-slate-700 border-b border-slate-200">
+                <th class="py-2.5 px-3">Mã TB</th>
+                <th class="py-2.5 px-3">Tên thiết bị / Đồ nghề</th>
+                <th class="py-2.5 px-3">Khu vực</th>
+                <th class="py-2.5 px-3">Trạng thái</th>
+                <th class="py-2.5 px-3">Đang giữ / Ghi chú</th>
+                <th class="py-2.5 px-3">Bảo dưỡng kế tiếp</th>
+                <th class="py-2.5 px-3 text-center">Xử lý</th>
+              </tr>
+            </thead>
+            <tbody id="dash-devices-tbody" class="divide-y divide-slate-100"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Recent Activity Log Table -->
+      <div class="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-xs">
+        <div class="px-4 py-3 bg-emerald-900 text-white text-xs font-extrabold">🕒 Nhật ký Hoạt động Thời gian thực (An toàn • Mượn/Trả • Báo hỏng)</div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse text-xs">
+            <thead>
+              <tr class="bg-slate-100 text-slate-700 border-b border-slate-200">
+                <th class="py-2.5 px-3">Thời gian</th>
+                <th class="py-2.5 px-3">Thiết bị</th>
+                <th class="py-2.5 px-3">Hành động</th>
+                <th class="py-2.5 px-3">Người thực hiện / Lớp</th>
+                <th class="py-2.5 px-3">Chi tiết</th>
+              </tr>
+            </thead>
+            <tbody id="dash-logs-tbody" class="divide-y divide-slate-100"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 5: HỒ SƠ SV_STARTUP IX -->
+    <section id="tab-about" class="hidden space-y-4">
+      <div class="bg-white rounded-3xl border border-emerald-200 p-5 sm:p-6 shadow-sm space-y-4">
+        <div class="border-b border-slate-100 pb-4">
+          <span class="px-3 py-1 rounded-full bg-emerald-100 text-emerald-900 text-xs font-extrabold">DỰ ÁN SV_STARTUP LẦN THỨ IX (2026–2027)</span>
+          <h2 class="text-xl font-black text-emerald-950 mt-2">XưởngSố 9+ — Nền tảng Số hóa An toàn, Đồ nghề &amp; Bảo trì Xưởng Nghề qua Tem QR</h2>
+          <p class="text-xs sm:text-sm text-slate-600 mt-1">Đơn vị: Trường Cao đẳng Nghề số 1 – BQP • Nhóm tác giả: Kiều Duy Đạt (12B4 Ô tô), Bùi Minh Chiến (12B6), Nguyễn Minh Trí (12B4 Ô tô)</p>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4 text-xs sm:text-sm">
+          <div class="p-4 rounded-2xl bg-emerald-50 border border-emerald-200 space-y-1.5">
+            <div class="font-extrabold text-emerald-900">1. Không kén thiết bị</div>
+            <p class="text-slate-700 leading-relaxed">Học sinh và thợ xưởng không cần laptop hay cài app nặng — chỉ cần 1 điện thoại phổ thông quét tem QR dán trên máy/tủ đồ nghề.</p>
+          </div>
+          <div class="p-4 rounded-2xl bg-sky-50 border border-sky-200 space-y-1.5">
+            <div class="font-extrabold text-sky-900">2. Chạm đúng 3 nỗi đau thật</div>
+            <p class="text-slate-700 leading-relaxed">Checklist an toàn 45 giây chống bật nhầm máy hỏng; Mượn-trả đồ nghề theo ca chống thất lạc; Nhật ký bảo dưỡng tự động xuất Excel.</p>
+          </div>
+          <div class="p-4 rounded-2xl bg-amber-50 border border-amber-200 space-y-1.5">
+            <div class="font-extrabold text-amber-950">3. Đầu ra B2B bền vững</div>
+            <p class="text-slate-700 leading-relaxed">Gói Xưởng Trường nghề (`1,5–2tr/xưởng/năm`) &amp; Gói Gara Ô tô / Xưởng cơ khí SME (`Miễn phí ≤ 15 TB`, Pro `99k–149k/tháng`).</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- MODAL: THÊM THIẾT BỊ MỚI -->
+  <div id="add-device-modal" class="fixed inset-0 z-50 hidden bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4 no-print">
+    <div class="bg-white rounded-2xl max-w-md w-full p-5 shadow-2xl space-y-3">
+      <div class="flex items-center justify-between border-b border-slate-100 pb-2.5">
+        <h3 class="font-extrabold text-base text-slate-900">➕ Thêm Thiết bị / Bộ đồ nghề mới</h3>
+        <button onclick="closeAddDeviceModal()" class="text-slate-400 hover:text-slate-700 font-bold">✕</button>
+      </div>
+      <div class="space-y-2.5 text-xs">
+        <div class="grid grid-cols-2 gap-2">
+          <div>
+            <label class="block font-bold text-slate-700 mb-1">Mã thiết bị *</label>
+            <input type="text" id="new-code" placeholder="VD: TB-OTO-09" class="w-full px-3 py-2 rounded-xl border border-slate-200 font-bold uppercase" />
+          </div>
+          <div>
+            <label class="block font-bold text-slate-700 mb-1">Khu vực / Xưởng *</label>
+            <select id="new-zone" class="w-full px-3 py-2 rounded-xl border border-slate-200 font-semibold">
+              <option value="Xưởng Công nghệ Ô tô">Xưởng Công nghệ Ô tô</option>
+              <option value="Xưởng Cơ khí - Hàn">Xưởng Cơ khí - Hàn</option>
+              <option value="Xưởng Điện - Điện tử">Xưởng Điện - Điện tử</option>
+              <option value="Tủ Đồ nghề dùng chung">Tủ Đồ nghề dùng chung</option>
+            </select>
+          </div>
+        </div>
+        <div>
+          <label class="block font-bold text-slate-700 mb-1">Tên thiết bị / Bộ đồ nghề *</label>
+          <input type="text" id="new-name" placeholder="VD: Máy cân bằng động lốp ô tô" class="w-full px-3 py-2 rounded-xl border border-slate-200" />
+        </div>
+        <div>
+          <label class="block font-bold text-slate-700 mb-1">Hướng dẫn an toàn nhanh (45 giây)</label>
+          <input type="text" id="new-guide" placeholder="VD: Kẹp chặt trục, hạ nắp bảo vệ trước khi bấm nút chạy..." class="w-full px-3 py-2 rounded-xl border border-slate-200" />
+        </div>
+        <div>
+          <label class="block font-bold text-slate-700 mb-1">3 mục Checklist an toàn (cách nhau dấu chấm phẩy ;)</label>
+          <input type="text" id="new-checks" value="Đã đeo kính/găng bảo hộ; Khu vực quanh máy khô ráo an toàn; Đã kiểm tra nguồn điện &amp; nút dừng khẩn cấp"
+            class="w-full px-3 py-2 rounded-xl border border-slate-200" />
+        </div>
+        <div>
+          <label class="block font-bold text-slate-700 mb-1">Chu kỳ bảo dưỡng (ngày)</label>
+          <input type="number" id="new-cycle" value="30" min="7" max="365" class="w-24 px-3 py-2 rounded-xl border border-slate-200 font-bold" />
+        </div>
+      </div>
+      <div class="flex gap-2 pt-2">
+        <button onclick="closeAddDeviceModal()" class="flex-1 py-2.5 rounded-xl bg-slate-100 text-slate-700 font-bold text-xs">Hủy</button>
+        <button onclick="saveNewDevice()" class="flex-1 py-2.5 rounded-xl bg-emerald-700 text-white font-extrabold text-xs">Lưu Thiết bị</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: KẾT NỐI GOOGLE SHEETS -->
+  <div id="cloud-modal" class="fixed inset-0 z-50 hidden bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4 no-print">
+    <div class="bg-white rounded-2xl max-w-md w-full p-5 shadow-2xl space-y-3">
+      <div class="flex items-center justify-between border-b border-slate-100 pb-2.5">
+        <h3 class="font-extrabold text-base text-slate-900">☁️ Kết nối Google Sheets (Tùy chọn)</h3>
+        <button onclick="closeConfigCloudModal()" class="text-slate-400 hover:text-slate-700 font-bold">✕</button>
+      </div>
+      <p class="text-xs text-slate-600 leading-relaxed">
+        Mặc định hệ thống chạy 100% tức thì trên trình duyệt. Nếu triển khai đồng bộ nhiều điện thoại tại xưởng trường, dán URL Web App Google Apps Script (<code>/exec</code>) vào ô bên dưới:
+      </p>
+      <input type="text" id="cloud-gas-url" placeholder="https://script.google.com/macros/s/.../exec"
+        class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs font-mono" />
+      <div class="flex gap-2 pt-1">
+        <button onclick="clearCloudUrl()" class="px-3 py-2.5 rounded-xl bg-slate-100 text-slate-700 font-bold text-xs">Dùng cục bộ</button>
+        <button onclick="saveCloudUrl()" class="flex-1 py-2.5 rounded-xl bg-emerald-700 text-white font-extrabold text-xs">Lưu &amp; Đồng bộ</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- TOAST -->
+  <div id="toast" class="fixed bottom-5 right-5 z-50 hidden max-w-sm rounded-xl shadow-2xl px-4 py-3 text-xs sm:text-sm font-bold text-white transition no-print"></div>
+
+  <script>
+    const STORAGE_KEY_DEVICES = 'xuongso9_devices_v1';
+    const STORAGE_KEY_LOGS = 'xuongso9_logs_v1';
+    const STORAGE_KEY_GAS = 'xuongso9_gas_url_v1';
+
+    const DEFAULT_DEVICES = [
+      {
+        code: 'TB-OTO-01',
+        name: 'Cầu nâng 2 trụ thủy lực (Khoang 1)',
+        zone: 'Xưởng Công nghệ Ô tô',
+        status: 'READY',
+        borrower: '',
+        faultReason: '',
+        guide: 'Đặt tay nâng đúng điểm gầm chịu lực nhà sản xuất, nâng thử 15 cm kiểm tra cân bằng và khóa cóc hãm cơ khí trước khi vào gầm.',
+        checklist: [
+          'Đã kê đệm cao su đúng 4 điểm gầm xe chịu lực',
+          'Đã nâng thử 15cm kiểm tra xe không rung lắc',
+          'Đã đóng khóa cóc an toàn trước khi xuống gầm'
+        ],
+        lastMaint: '2026-12-01',
+        cycleDays: 30
+      },
+      {
+        code: 'TB-OTO-02',
+        name: 'Mô hình Động cơ xăng VVT-i thực hành (Bàn 1)',
+        zone: 'Xưởng Công nghệ Ô tô',
+        status: 'READY',
+        borrower: '',
+        faultReason: '',
+        guide: 'Kiểm tra mức dầu bôi trơn, nước làm mát, ống thông gió xả khói ra ngoài xưởng và bình chữa cháy CO2 bên cạnh trước khi đề nổ.',
+        checklist: [
+          'Đã kiểm tra mức dầu động cơ & nước làm mát đủ',
+          'Quần áo gọn gàng, không chạm tay vùng dây curoa đang quay',
+          'Đã bật quạt thông gió khu vực nổ thử'
+        ],
+        lastMaint: '2026-12-05',
+        cycleDays: 30
+      },
+      {
+        code: 'TB-OTO-03',
+        name: 'Máy chẩn đoán lỗi ô tô OBD-II (Launch)',
+        zone: 'Xưởng Công nghệ Ô tô',
+        status: 'BORROWED',
+        borrower: 'Nguyễn Minh Trí (12B4 Ô tô)',
+        faultReason: '',
+        guide: 'Tắt khóa điện OFF trước khi cắm/rút giắc DLC 16 chân để tránh xung điện hỏng hộp ECU.',
+        checklist: [
+          'Đã kiểm tra chân giắc OBD-II sạch, không cong gãy',
+          'Đã tắt khóa điện OFF trước khi cắm đầu đọc',
+          'Pin máy chẩn đoán đạt trên 30%'
+        ],
+        lastMaint: '2026-11-28',
+        cycleDays: 45
+      },
+      {
+        code: 'TB-CK-01',
+        name: 'Máy mài 2 đá công suất cao',
+        zone: 'Xưởng Cơ khí - Hàn',
+        status: 'READY',
+        borrower: '',
+        faultReason: '',
+        guide: 'BẮT BUỘC đeo kính bảo hộ kín mắt. Đứng lệch sang một bên khi mới bật máy 10 giây đầu, khe hở bệ tì và đá mài nhỏ hơn 3 mm.',
+        checklist: [
+          'ĐÃ ĐEO kính bảo hộ che kín mắt (không đeo găng vải khi mài)',
+          'Khe hở bệ tì phôi <= 3 mm, tấm chắn tia lửa hạ đúng vị trí',
+          'Đứng lệch cạnh đá khi bấm khởi động 10 giây đầu'
+        ],
+        lastMaint: '2026-12-02',
+        cycleDays: 15
+      },
+      {
+        code: 'TB-CK-02',
+        name: 'Máy hàn MIG/MAG (Buồng hàn số 1)',
+        zone: 'Xưởng Cơ khí - Hàn',
+        status: 'BROKEN',
+        borrower: '',
+        faultReason: 'Dây tiếp mát bị lỏng kẹp và kẹt cuộn dây hàn ở bộ đẩy.',
+        guide: 'Đeo mặt nạ hàn, găng tay da cổ cao, kéo rèm chắn hồ quang và kiểm tra đồng hồ áp suất khí bảo vệ.',
+        checklist: [
+          'Đầy đủ mặt nạ hàn, găng da dày, tạp dề bảo hộ',
+          'Đã kéo rèm che tia hồ quang & bật hút khói hàn',
+          'Đã kiểm tra van bình khí & kẹp mát chắc chắn'
+        ],
+        lastMaint: '2026-11-15',
+        cycleDays: 30
+      },
+      {
+        code: 'TB-DN-01',
+        name: 'Vali Đồ nghề Cờ lê – Khẩu tuýp 108 chi tiết (Số 01)',
+        zone: 'Tủ Đồ nghề dùng chung',
+        status: 'READY',
+        borrower: '',
+        faultReason: '',
+        guide: 'Kiểm đếm đủ các đầu khẩu 8–32mm, cần xiết lực và tua vít lúc nhận và lau sạch dầu mỡ trước khi trả vào tủ.',
+        checklist: [
+          'Đã kiểm đếm đủ chi tiết theo sơ đồ nắp hộp',
+          'Không dùng tay công nối dài quá tải cho cần xiết lực',
+          'Cam kết lau sạch dầu mỡ trước khi bàn giao cuối ca'
+        ],
+        lastMaint: '2026-12-10',
+        cycleDays: 30
+      },
+      {
+        code: 'TB-DN-02',
+        name: 'Bộ Đồng hồ vạn năng số & Ampe kìm (Số 02)',
+        zone: 'Tủ Đồ nghề dùng chung',
+        status: 'READY',
+        borrower: '',
+        faultReason: '',
+        guide: 'Chọn đúng thang đo (AC/DC/Ohm) trước khi chạm que đo; tuyệt đối không đo điện trở khi mạch đang có điện.',
+        checklist: [
+          'Que đo nguyên vẹn, không hở lõi đồng',
+          'Đã ngắt nguồn mạch trước khi đo thông mạch / điện trở',
+          'Đã vặn núm về OFF sau khi sử dụng'
+        ],
+        lastMaint: '2026-12-01',
+        cycleDays: 60
+      },
+      {
+        code: 'TB-DT-01',
+        name: 'Sa bàn Thực hành Điện thân xe Ô tô 12V',
+        zone: 'Xưởng Điện - Điện tử',
+        status: 'READY',
+        borrower: '',
+        faultReason: '',
+        guide: 'Kiểm tra đúng cực (+ đỏ / - đen) của nguồn 12V và cầu chì bảo vệ trước khi đóng công tắc tổng.',
+        checklist: [
+          'Đã kiểm tra đúng cực ắc quy 12V (+ / -)',
+          'Không để dây đấu nối chạm chập trực tiếp ra khung sắt',
+          'GV hướng dẫn đã duyệt sơ đồ mạch trước khi cấp điện'
+        ],
+        lastMaint: '2026-12-08',
+        cycleDays: 30
+      }
+    ];
+
+    const DEFAULT_LOGS = [
+      {
+        time: '14/12/2026 14:20',
+        code: 'TB-CK-02',
+        deviceName: 'Máy hàn MIG/MAG (Buồng hàn số 1)',
+        action: 'Báo hỏng (Nghiêm trọng)',
+        actor: 'Bùi Minh Chiến (12B6)',
+        detail: 'Dây tiếp mát bị lỏng kẹp và kẹt cuộn dây hàn ở bộ đẩy.'
+      },
+      {
+        time: '14/12/2026 13:35',
+        code: 'TB-OTO-03',
+        deviceName: 'Máy chẩn đoán lỗi ô tô OBD-II (Launch)',
+        action: 'Mượn thiết bị',
+        actor: 'Nguyễn Minh Trí (12B4 Ô tô)',
+        detail: 'Ca chiều • Đủ đầu cáp, pin 85%.'
+      },
+      {
+        time: '14/12/2026 08:15',
+        code: 'TB-OTO-01',
+        deviceName: 'Cầu nâng 2 trụ thủy lực (Khoang 1)',
+        action: 'Check An toàn 3/3',
+        actor: 'Kiều Duy Đạt (12B4 Ô tô)',
+        detail: 'Ca sáng • Đủ điều kiện an toàn trước khi nâng gầm.'
+      }
+    ];
+
+    const STATE = {
+      devices: [],
+      logs: [],
+      activeCode: 'TB-OTO-01',
+      zoneFilter: 'Tất cả',
+      gasUrl: ''
+    };
+
+    function escapeHtml(s) {
+      return String(s || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function nowStr() {
+      const d = new Date();
+      const pad = n => String(n).padStart(2, '0');
+      return `${pad(d.getDate())}/${pad(d.getMonth() + 1)}/${d.getFullYear()} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+    }
+
+    function showToast(msg, type = 'success') {
+      const el = document.getElementById('toast');
+      el.className = 'fixed bottom-5 right-5 z-50 max-w-sm rounded-xl shadow-2xl px-4 py-3 text-xs sm:text-sm font-bold text-white transition no-print ' +
+        (type === 'error' ? 'bg-rose-600' : type === 'warning' ? 'bg-amber-600' : 'bg-emerald-700');
+      el.textContent = msg;
+      el.classList.remove('hidden');
+      clearTimeout(window._tTimer);
+      window._tTimer = setTimeout(() => el.classList.add('hidden'), 3600);
+    }
+
+    function loadState() {
+      try {
+        const dRaw = JSON.parse(localStorage.getItem(STORAGE_KEY_DEVICES) || 'null');
+        const lRaw = JSON.parse(localStorage.getItem(STORAGE_KEY_LOGS) || 'null');
+        STATE.devices = Array.isArray(dRaw) && dRaw.length ? dRaw : JSON.parse(JSON.stringify(DEFAULT_DEVICES));
+        STATE.logs = Array.isArray(lRaw) ? lRaw : JSON.parse(JSON.stringify(DEFAULT_LOGS));
+      } catch (e) {
+        STATE.devices = JSON.parse(JSON.stringify(DEFAULT_DEVICES));
+        STATE.logs = JSON.parse(JSON.stringify(DEFAULT_LOGS));
+      }
+      STATE.gasUrl = localStorage.getItem(STORAGE_KEY_GAS) || '';
+
+      const params = new URLSearchParams(window.location.search);
+      const tbParam = params.get('tb');
+      if (tbParam && STATE.devices.some(d => d.code.toUpperCase() === tbParam.trim().toUpperCase())) {
+        STATE.activeCode = tbParam.trim().toUpperCase();
+      } else if (STATE.devices.length) {
+        STATE.activeCode = STATE.devices[0].code;
+      }
+
+      const savedName = localStorage.getItem('xuongso9_op_name') || '';
+      const savedClass = localStorage.getItem('xuongso9_op_class') || '';
+      if (savedName) document.getElementById('op-name').value = savedName;
+      if (savedClass) document.getElementById('op-class').value = savedClass;
+    }
+
+    function saveState() {
+      localStorage.setItem(STORAGE_KEY_DEVICES, JSON.stringify(STATE.devices));
+      localStorage.setItem(STORAGE_KEY_LOGS, JSON.stringify(STATE.logs));
+      if (STATE.gasUrl) {
+        fetch(STATE.gasUrl, {
+          method: 'POST',
+          body: JSON.stringify({ fn: 'syncWorkshopState', devices: STATE.devices, logs: STATE.logs.slice(0, 60) })
+        }).catch(() => {});
+      }
+    }
+
+    async function pullFromCloud() {
+      if (!STATE.gasUrl) return;
+      try {
+        const res = await fetch(STATE.gasUrl);
+        const data = await res.json();
+        if (data && data.ok && Array.isArray(data.devices) && data.devices.length) {
+          STATE.devices = data.devices;
+          if (Array.isArray(data.logs)) STATE.logs = data.logs;
+          localStorage.setItem(STORAGE_KEY_DEVICES, JSON.stringify(STATE.devices));
+          localStorage.setItem(STORAGE_KEY_LOGS, JSON.stringify(STATE.logs));
+          renderScanWorkspace();
+          if (!document.getElementById('tab-devices').classList.contains('hidden')) renderDevicesGrid();
+          if (!document.getElementById('tab-dashboard').classList.contains('hidden')) renderDashboard();
+        }
+      } catch (e) {}
+    }
+
+    function updateSyncBadge() {
+      const txt = document.getElementById('sync-text');
+      if (STATE.gasUrl) {
+        txt.textContent = 'Đã kết nối Google Sheet';
+      } else {
+        txt.textContent = 'Lưu cục bộ (Demo nhanh)';
+      }
+    }
+
+    function switchTab(tab) {
+      ['scan', 'devices', 'stickers', 'dashboard', 'about'].forEach(t => {
+        document.getElementById('tab-' + t).classList.toggle('hidden', t !== tab);
+        const btn = document.getElementById('nav-' + t);
+        if (t === tab) {
+          btn.classList.add('active');
+          btn.classList.remove('text-slate-600');
+        } else {
+          btn.classList.remove('active');
+          btn.classList.add('text-slate-600');
+        }
+      });
+      if (tab === 'devices') renderDevicesGrid();
+      if (tab === 'stickers') generateWorkshopStickers();
+      if (tab === 'dashboard') renderDashboard();
+    }
+
+    function getStatusInfo(status) {
+      if (status === 'BROKEN') {
+        return { text: '🔴 ĐANG BÁO HỎNG', cls: 'bg-rose-500 text-white', pill: 'bg-rose-100 text-rose-800 border-rose-200' };
+      }
+      if (status === 'BORROWED') {
+        return { text: '🟡 ĐANG MƯỢN', cls: 'bg-sky-500 text-white', pill: 'bg-sky-100 text-sky-800 border-sky-200' };
+      }
+      return { text: '🟢 SẴN SÀNG', cls: 'bg-emerald-500 text-white', pill: 'bg-emerald-100 text-emerald-800 border-emerald-200' };
+    }
+
+    function selectDeviceForScan(code) {
+      STATE.activeCode = code;
+      renderScanWorkspace();
+    }
+
+    function openScanForDevice(code) {
+      STATE.activeCode = code;
+      switchTab('scan');
+      renderScanWorkspace();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function renderScanWorkspace() {
+      const sel = document.getElementById('scan-device-select');
+      sel.innerHTML = STATE.devices.map(d =>
+        `<option value="${escapeHtml(d.code)}" ${d.code === STATE.activeCode ? 'selected' : ''}>${escapeHtml(d.code)} — ${escapeHtml(d.name)}</option>`
+      ).join('');
+
+      const dev = STATE.devices.find(d => d.code === STATE.activeCode) || STATE.devices[0];
+      if (!dev) return;
+
+      document.getElementById('sd-code').textContent = dev.code;
+      document.getElementById('sd-zone').textContent = '📍 ' + dev.zone;
+      document.getElementById('sd-name').textContent = dev.name;
+
+      const st = getStatusInfo(dev.status);
+      const badge = document.getElementById('sd-status-badge');
+      badge.textContent = st.text;
+      badge.className = 'self-start sm:self-center px-3.5 py-1.5 rounded-xl text-xs font-extrabold ' + st.cls;
+
+      const brokenBanner = document.getElementById('sd-broken-banner');
+      if (dev.status === 'BROKEN') {
+        brokenBanner.classList.remove('hidden');
+        document.getElementById('sd-broken-reason').textContent = 'Lý do: ' + (dev.faultReason || 'Chờ kỹ thuật viên kiểm tra.');
+      } else {
+        brokenBanner.classList.add('hidden');
+      }
+
+      document.getElementById('sd-guide-short').textContent = dev.guide || 'Kiểm tra nguồn điện và đồ bảo hộ trước khi thao tác.';
+      const chkEl = document.getElementById('sd-checklist-items');
+      chkEl.innerHTML = (dev.checklist || []).map((item, idx) => `
+        <label class="flex items-start gap-2 bg-white px-2.5 py-2 rounded-xl border border-emerald-200/80 cursor-pointer text-xs text-slate-800 select-none">
+          <input type="checkbox" class="sd-chk w-4 h-4 mt-0.5 accent-emerald-700 rounded shrink-0" data-idx="${idx}" />
+          <span>${escapeHtml(item)}</span>
+        </label>
+      `).join('');
+
+      const borrowInfo = document.getElementById('sd-borrow-info');
+      if (dev.status === 'BORROWED' && dev.borrower) {
+        borrowInfo.innerHTML = `<strong>Đang giao cho:</strong> <span class="text-sky-800 font-bold">${escapeHtml(dev.borrower)}</span><br/><span class="text-[11px] text-slate-500">Nhấn "Bàn giao / Trả" sau khi kiểm đủ chi tiết.</span>`;
+      } else if (dev.status === 'BROKEN') {
+        borrowInfo.innerHTML = `<span class="text-rose-700 font-bold">Thiết bị đang báo hỏng — tạm ngưng cấp phát cho ca mới.</span>`;
+      } else {
+        borrowInfo.innerHTML = `<span class="text-emerald-800 font-bold">Sẵn sàng bàn giao tại tủ/vị trí xưởng.</span> Nhập họ tên &amp; lớp ở trên rồi bấm Mượn.`;
+      }
+
+      const logsEl = document.getElementById('sd-recent-logs');
+      const devLogs = STATE.logs.filter(l => l.code === dev.code).slice(0, 5);
+      logsEl.innerHTML = devLogs.length
+        ? devLogs.map(l => `
+          <div class="flex flex-wrap items-center justify-between gap-2 bg-slate-50 px-3 py-2 rounded-xl border border-slate-200/70">
+            <div><span class="font-extrabold text-slate-800">${escapeHtml(l.action)}</span> • <span class="text-emerald-800 font-bold">${escapeHtml(l.actor)}</span> — <span class="text-slate-600">${escapeHtml(l.detail)}</span></div>
+            <span class="text-[11px] text-slate-400 font-semibold">${escapeHtml(l.time)}</span>
+          </div>
+        `).join('')
+        : '<div class="text-slate-400 italic">Chưa có nhật ký ghi nhận cho thiết bị này.</div>';
+    }
+
+    function getOperatorIdentity() {
+      const name = document.getElementById('op-name').value.trim();
+      const cls = document.getElementById('op-class').value.trim();
+      const shift = document.getElementById('op-shift').value.trim();
+      if (!name || !cls) {
+        showToast('Vui lòng nhập Họ tên và Lớp / Đơn vị ở phía trên trước!', 'warning');
+        return null;
+      }
+      localStorage.setItem('xuongso9_op_name', name);
+      localStorage.setItem('xuongso9_op_class', cls);
+      return { actor: `${name} (${cls})`, shift };
+    }
+
+    function submitSafetyCheck() {
+      const dev = STATE.devices.find(d => d.code === STATE.activeCode);
+      if (!dev) return;
+      if (dev.status === 'BROKEN') {
+        showToast('⛔ Máy đang BÁO HỎNG! Không được vận hành cho đến khi sửa xong.', 'error');
+        return;
+      }
+      const op = getOperatorIdentity();
+      if (!op) return;
+
+      const checks = Array.from(document.querySelectorAll('.sd-chk'));
+      const done = checks.filter(c => c.checked).length;
+      if (done < checks.length) {
+        showToast(`Hãy tích đủ ${checks.length}/${checks.length} bước kiểm tra an toàn trước khi bật máy!`, 'warning');
+        return;
+      }
+
+      STATE.logs.unshift({
+        time: nowStr(),
+        code: dev.code,
+        deviceName: dev.name,
+        action: `Check An toàn ${done}/${checks.length}`,
+        actor: op.actor,
+        detail: op.shift ? `${op.shift} • Đủ điều kiện vận hành.` : 'Đủ điều kiện an toàn vận hành.'
+      });
+      saveState();
+      renderScanWorkspace();
+      showToast(`✅ Đã ghi nhận Check An toàn cho ${dev.code}!`, 'success');
+    }
+
+    function submitBorrowAction(type) {
+      const dev = STATE.devices.find(d => d.code === STATE.activeCode);
+      if (!dev) return;
+      const op = getOperatorIdentity();
+      if (!op) return;
+      const note = document.getElementById('borrow-note').value.trim();
+
+      if (type === 'BORROW') {
+        if (dev.status === 'BROKEN') {
+          showToast('⛔ Thiết bị đang báo hỏng, không thể mượn!', 'error');
+          return;
+        }
+        dev.status = 'BORROWED';
+        dev.borrower = op.actor;
+        STATE.logs.unshift({
+          time: nowStr(),
+          code: dev.code,
+          deviceName: dev.name,
+          action: 'Mượn thiết bị',
+          actor: op.actor,
+          detail: [op.shift, note || 'Bàn giao đủ tình trạng tốt.'].filter(Boolean).join(' • ')
+        });
+        showToast(`📥 Đã ghi nhận ${op.actor} mượn ${dev.code}.`, 'success');
+      } else {
+        dev.status = 'READY';
+        dev.borrower = '';
+        STATE.logs.unshift({
+          time: nowStr(),
+          code: dev.code,
+          deviceName: dev.name,
+          action: 'Trả / Bàn giao đủ',
+          actor: op.actor,
+          detail: [op.shift, note || 'Đã trả đủ đồ nghề, nguyên vẹn.'].filter(Boolean).join(' • ')
+        });
+        showToast(`📤 Đã hoàn tất trả ${dev.code}.`, 'success');
+      }
+      document.getElementById('borrow-note').value = '';
+      saveState();
+      renderScanWorkspace();
+    }
+
+    function submitFaultReport() {
+      const dev = STATE.devices.find(d => d.code === STATE.activeCode);
+      if (!dev) return;
+      const op = getOperatorIdentity();
+      if (!op) return;
+      const level = document.getElementById('fault-level').value;
+      const desc = document.getElementById('fault-desc').value.trim();
+      if (!desc) {
+        showToast('Vui lòng mô tả ngắn lỗi hỏng trước khi gửi báo cáo!', 'warning');
+        return;
+      }
+      if (level.includes('Nghiêm trọng')) {
+        dev.status = 'BROKEN';
+        dev.faultReason = desc;
+      }
+      STATE.logs.unshift({
+        time: nowStr(),
+        code: dev.code,
+        deviceName: dev.name,
+        action: `Báo hỏng (${level.includes('Nghiêm trọng') ? 'Khóa máy' : 'Nhẹ'})`,
+        actor: op.actor,
+        detail: desc
+      });
+      document.getElementById('fault-desc').value = '';
+      saveState();
+      renderScanWorkspace();
+      showToast(`🚨 Đã gửi báo hỏng ${dev.code} tới quản lý xưởng!`, 'warning');
+    }
+
+    function setZoneFilter(zone) {
+      STATE.zoneFilter = zone;
+      renderDevicesGrid();
+    }
+
+    function renderDevicesGrid() {
+      const zones = ['Tất cả', ...new Set(STATE.devices.map(d => d.zone))];
+      document.getElementById('zone-filters').innerHTML = zones.map(z => `
+        <button onclick="setZoneFilter('${escapeHtml(z)}')"
+          class="px-3 py-1.5 rounded-xl text-xs font-bold transition ${STATE.zoneFilter === z ? 'bg-emerald-800 text-white' : 'bg-slate-100 text-slate-700 hover:bg-slate-200'}">
+          ${escapeHtml(z)}
+        </button>
+      `).join('');
+
+      const q = (document.getElementById('device-search').value || '').trim().toLowerCase();
+      const filtered = STATE.devices.filter(d => {
+        if (STATE.zoneFilter !== 'Tất cả' && d.zone !== STATE.zoneFilter) return false;
+        if (q && !d.name.toLowerCase().includes(q) && !d.code.toLowerCase().includes(q)) return false;
+        return true;
+      });
+
+      document.getElementById('devices-grid').innerHTML = filtered.map(d => {
+        const st = getStatusInfo(d.status);
+        return `
+          <div class="bg-white rounded-2xl border border-slate-200 p-4 flex flex-col justify-between gap-3 shadow-xs hover:shadow-md transition">
+            <div>
+              <div class="flex items-center justify-between gap-2">
+                <span class="px-2 py-0.5 rounded bg-slate-900 text-amber-400 text-[11px] font-black">${escapeHtml(d.code)}</span>
+                <span class="px-2.5 py-0.5 rounded-full border text-[11px] font-bold ${st.pill}">${st.text}</span>
+              </div>
+              <h3 class="font-extrabold text-sm text-slate-900 mt-2 leading-snug">${escapeHtml(d.name)}</h3>
+              <div class="text-[11px] text-emerald-700 font-semibold mt-1">📍 ${escapeHtml(d.zone)}</div>
+              <p class="text-xs text-slate-500 mt-2 line-clamp-2">${escapeHtml(d.faultReason || d.borrower || d.guide)}</p>
+            </div>
+            <button onclick="openScanForDevice('${escapeHtml(d.code)}')"
+              class="w-full py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-extrabold transition">
+              📱 Mở trang Quét QR &amp; Thao tác
+            </button>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function generateWorkshopStickers() {
+      const urlInput = document.getElementById('qr-base-url');
+      if (!urlInput.value.trim()) {
+        urlInput.value = window.location.href.split('?')[0].split('#')[0];
+      }
+      const base = urlInput.value.trim().split('?')[0].split('#')[0];
+      const grid = document.getElementById('stickers-grid');
+
+      grid.innerHTML = STATE.devices.map((d, idx) => `
+        <div class="qr-sticker bg-white rounded-2xl border-2 border-emerald-800 p-4 flex flex-col justify-between gap-3 shadow-xs">
+          <div class="flex items-center justify-between border-b border-emerald-100 pb-2">
+            <div>
+              <div class="text-[10px] font-extrabold text-emerald-800 uppercase">XưởngSố 9+ • CĐN số 1 BQP</div>
+              <div class="font-black text-base text-slate-950">${escapeHtml(d.code)}</div>
+            </div>
+            <span class="px-2 py-0.5 rounded bg-amber-300 text-emerald-950 text-[10px] font-black">TEM AN TOÀN</span>
+          </div>
+
+          <div class="flex items-center gap-3">
+            <div id="qr-slot-${idx}" class="p-1.5 bg-white border border-slate-200 rounded-xl shrink-0"></div>
+            <div class="min-w-0">
+              <div class="font-extrabold text-xs text-slate-900 leading-snug">${escapeHtml(d.name)}</div>
+              <div class="text-[11px] text-emerald-700 font-semibold mt-1">📍 ${escapeHtml(d.zone)}</div>
+              <div class="text-[10px] text-slate-500 mt-1.5 leading-tight">Quét mã QR để:<br/>① Check an toàn 45s<br/>② Mượn/Trả đồ nghề<br/>③ Báo hỏng tức thì</div>
+            </div>
+          </div>
+
+          <div class="text-[10px] text-center font-bold text-rose-700 bg-rose-50 rounded-lg py-1 px-2 border border-rose-200">
+            ⚠️ Kiểm tra tem trạng thái trước khi cấp điện vận hành
+          </div>
+        </div>
+      `).join('');
+
+      if (typeof QRCode !== 'undefined') {
+        STATE.devices.forEach((d, idx) => {
+          const target = `${base}?tb=${encodeURIComponent(d.code)}`;
+          const el = document.getElementById(`qr-slot-${idx}`);
+          if (el) {
+            new QRCode(el, { text: target, width: 96, height: 96, colorDark: '#064e3b', colorLight: '#ffffff', correctLevel: QRCode.CorrectLevel.M });
+          }
+        });
+      }
+    }
+
+    function nextMaintDate(lastStr, cycleDays) {
+      const dt = new Date(lastStr || '2026-12-01');
+      dt.setDate(dt.getDate() + Number(cycleDays || 30));
+      const pad = n => String(n).padStart(2, '0');
+      return `${pad(dt.getDate())}/${pad(dt.getMonth() + 1)}/${dt.getFullYear()}`;
+    }
+
+    function renderDashboard() {
+      const total = STATE.devices.length;
+      const ready = STATE.devices.filter(d => d.status === 'READY').length;
+      const borrowed = STATE.devices.filter(d => d.status === 'BORROWED').length;
+      const broken = STATE.devices.filter(d => d.status === 'BROKEN').length;
+
+      document.getElementById('kpi-total').textContent = total;
+      document.getElementById('kpi-ready').textContent = ready;
+      document.getElementById('kpi-borrowed').textContent = borrowed;
+      document.getElementById('kpi-broken').textContent = broken;
+
+      document.getElementById('dash-devices-tbody').innerHTML = STATE.devices.map(d => {
+        const st = getStatusInfo(d.status);
+        const note = d.status === 'BROKEN' ? d.faultReason : (d.status === 'BORROWED' ? d.borrower : 'Tại vị trí xưởng');
+        const actionBtn = d.status === 'BROKEN'
+          ? `<button onclick="markRepaired('${escapeHtml(d.code)}')" class="px-2.5 py-1 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white font-bold text-[11px]">✅ Đã sửa xong</button>`
+          : `<button onclick="openScanForDevice('${escapeHtml(d.code)}')" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-[11px]">Xem</button>`;
+        return `
+          <tr class="hover:bg-slate-50">
+            <td class="py-2.5 px-3 font-black text-slate-900">${escapeHtml(d.code)}</td>
+            <td class="py-2.5 px-3 font-semibold">${escapeHtml(d.name)}</td>
+            <td class="py-2.5 px-3 text-slate-500">${escapeHtml(d.zone)}</td>
+            <td class="py-2.5 px-3"><span class="px-2 py-0.5 rounded-full border font-bold text-[11px] ${st.pill}">${st.text}</span></td>
+            <td class="py-2.5 px-3 text-slate-600 max-w-xs truncate">${escapeHtml(note)}</td>
+            <td class="py-2.5 px-3 font-semibold text-emerald-800">${nextMaintDate(d.lastMaint, d.cycleDays)}</td>
+            <td class="py-2.5 px-3 text-center">${actionBtn}</td>
+          </tr>
+        `;
+      }).join('');
+
+      document.getElementById('dash-logs-tbody').innerHTML = STATE.logs.slice(0, 30).map(l => `
+        <tr class="hover:bg-slate-50">
+          <td class="py-2 px-3 text-slate-500 whitespace-nowrap">${escapeHtml(l.time)}</td>
+          <td class="py-2 px-3 font-bold text-slate-800">${escapeHtml(l.code)} — ${escapeHtml(l.deviceName)}</td>
+          <td class="py-2 px-3 font-extrabold text-emerald-800">${escapeHtml(l.action)}</td>
+          <td class="py-2 px-3 font-semibold">${escapeHtml(l.actor)}</td>
+          <td class="py-2 px-3 text-slate-600">${escapeHtml(l.detail)}</td>
+        </tr>
+      `).join('');
+    }
+
+    function markRepaired(code) {
+      const dev = STATE.devices.find(d => d.code === code);
+      if (!dev) return;
+      dev.status = 'READY';
+      dev.faultReason = '';
+      dev.lastMaint = new Date().toISOString().slice(0, 10);
+      STATE.logs.unshift({
+        time: nowStr(),
+        code: dev.code,
+        deviceName: dev.name,
+        action: 'Hoàn tất sửa chữa & Mở khóa',
+        actor: 'Tổ Kỹ thuật Xưởng CĐN01',
+        detail: 'Đã kiểm tra an toàn và cập nhật ngày bảo dưỡng mới.'
+      });
+      saveState();
+      renderDashboard();
+      if (STATE.activeCode === code) renderScanWorkspace();
+      showToast(`✅ Đã mở khóa thiết bị ${code} về trạng thái Sẵn sàng!`, 'success');
+    }
+
+    function exportWorkshopExcel() {
+      if (typeof XLSX === 'undefined') {
+        showToast('Thư viện xuất Excel đang tải, thử lại sau giây lát.', 'warning');
+        return;
+      }
+      const wb = XLSX.utils.book_new();
+      const wsDevices = XLSX.utils.json_to_sheet(STATE.devices.map(d => ({
+        'Mã thiết bị': d.code,
+        'Tên thiết bị / Đồ nghề': d.name,
+        'Khu vực': d.zone,
+        'Trạng thái': d.status === 'BROKEN' ? 'Đang hỏng' : (d.status === 'BORROWED' ? 'Đang mượn' : 'Sẵn sàng'),
+        'Người đang giữ': d.borrower || '',
+        'Ghi chú hỏng': d.faultReason || '',
+        'Bảo dưỡng gần nhất': d.lastMaint,
+        'Chu kỳ (ngày)': d.cycleDays
+      })));
+      const wsLogs = XLSX.utils.json_to_sheet(STATE.logs.map(l => ({
+        'Thời gian': l.time,
+        'Mã TB': l.code,
+        'Thiết bị': l.deviceName,
+        'Hành động': l.action,
+        'Người thao tác / Lớp': l.actor,
+        'Chi tiết': l.detail
+      })));
+      XLSX.utils.book_append_sheet(wb, wsDevices, 'Thiet_Bi_Xuong');
+      XLSX.utils.book_append_sheet(wb, wsLogs, 'Nhat_Ky_Xuong');
+      XLSX.writeFile(wb, `Nhat_Ky_XuongSo9Plus_${new Date().toISOString().slice(0, 10)}.xlsx`);
+      showToast('📥 Đã xuất file Excel Nhật ký Xưởng thành công!', 'success');
+    }
+
+    function openAddDeviceModal() { document.getElementById('add-device-modal').classList.remove('hidden'); }
+    function closeAddDeviceModal() { document.getElementById('add-device-modal').classList.add('hidden'); }
+
+    function saveNewDevice() {
+      const code = document.getElementById('new-code').value.trim().toUpperCase();
+      const zone = document.getElementById('new-zone').value;
+      const name = document.getElementById('new-name').value.trim();
+      const guide = document.getElementById('new-guide').value.trim();
+      const checks = document.getElementById('new-checks').value.split(';').map(s => s.trim()).filter(Boolean);
+      const cycleDays = Math.max(7, Number(document.getElementById('new-cycle').value) || 30);
+
+      if (!code || !name) {
+        showToast('Vui lòng nhập Mã thiết bị và Tên thiết bị!', 'warning');
+        return;
+      }
+      if (STATE.devices.some(d => d.code === code)) {
+        showToast(`Mã thiết bị ${code} đã tồn tại!`, 'error');
+        return;
+      }
+      STATE.devices.push({
+        code,
+        name,
+        zone,
+        status: 'READY',
+        borrower: '',
+        faultReason: '',
+        guide: guide || 'Kiểm tra an toàn trước khi vận hành.',
+        checklist: checks.length ? checks : ['Đã đeo đồ bảo hộ', 'Đã kiểm tra an toàn khu vực máy'],
+        lastMaint: new Date().toISOString().slice(0, 10),
+        cycleDays
+      });
+      saveState();
+      closeAddDeviceModal();
+      renderDevicesGrid();
+      renderScanWorkspace();
+      showToast(`✅ Đã thêm ${code} — Tự động tạo sẵn Tem QR ở tab In Tem!`, 'success');
+    }
+
+    function resetDemoData() {
+      STATE.devices = JSON.parse(JSON.stringify(DEFAULT_DEVICES));
+      STATE.logs = JSON.parse(JSON.stringify(DEFAULT_LOGS));
+      saveState();
+      renderDashboard();
+      renderScanWorkspace();
+      showToast('↺ Đã khôi phục dữ liệu mẫu Xưởng CĐN01.', 'success');
+    }
+
+    function openConfigCloudModal() {
+      document.getElementById('cloud-gas-url').value = STATE.gasUrl;
+      document.getElementById('cloud-modal').classList.remove('hidden');
+    }
+    function closeConfigCloudModal() { document.getElementById('cloud-modal').classList.add('hidden'); }
+    function saveCloudUrl() {
+      STATE.gasUrl = document.getElementById('cloud-gas-url').value.trim();
+      localStorage.setItem(STORAGE_KEY_GAS, STATE.gasUrl);
+      updateSyncBadge();
+      closeConfigCloudModal();
+      saveState();
+      showToast('Đã lưu link Google Sheets!', 'success');
+    }
+    function clearCloudUrl() {
+      STATE.gasUrl = '';
+      localStorage.removeItem(STORAGE_KEY_GAS);
+      updateSyncBadge();
+      closeConfigCloudModal();
+      showToast('Đã chuyển sang chế độ lưu cục bộ.', 'success');
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+      loadState();
+      updateSyncBadge();
+      renderScanWorkspace();
+      document.getElementById('qr-base-url').value = window.location.href.split('?')[0].split('#')[0];
+      pullFromCloud();
+    });
+  </script>
+</body>
+</html>
